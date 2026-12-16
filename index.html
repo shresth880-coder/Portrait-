@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#09080b">
+  <title>Little strokes, one portrait</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <span class="eyebrow">A PORTRAIT IN A THOUSAND STROKES</span>
+      <h1>Made of little things.</h1>
+      <p>Your photo, slowly rebuilt as a textured painting.</p>
+    </header>
+
+    <section class="stage" aria-label="Portrait artwork">
+      <canvas id="art" aria-label="Painted portrait"></canvas>
+      <div id="empty" class="empty">
+        <div class="spark">✳</div>
+        <h2>Your portrait starts here</h2>
+        <p>Keep <b>photo.jpg</b> beside this page, or choose a photo below.</p>
+      </div>
+      <div id="progressWrap" class="progress-wrap" hidden>
+        <div class="progress"><span id="progress"></span></div>
+        <small id="progressText">Preparing the canvas…</small>
+      </div>
+    </section>
+
+    <section class="actions">
+      <label class="button primary" for="photoInput">Choose photo</label>
+      <button class="button" id="repaint" type="button">Paint again</button>
+      <button class="button" id="save" type="button" disabled>Save artwork</button>
+      <input id="photoInput" type="file" accept="image/*" hidden>
+    </section>
+    <p class="note">Tip: a clear, well-lit close-up works best. Everything is processed in this browser.</p>
+    <footer>MADE WITH CARE · NO LIBRARIES · NO UPLOAD SERVICE</footer>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>

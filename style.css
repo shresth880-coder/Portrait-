@@ -1,0 +1,28 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark}
+html,body{margin:0;min-height:100%;background:#09080b;color:#f5eee7;font-family:Georgia,"Times New Roman",serif}
+body{background:radial-gradient(ellipse at 50% 30%,#21151b 0,#100d12 42%,#09080b 100%)}
+.app{width:min(100%,900px);margin:0 auto;padding:34px 18px 24px;min-height:100dvh;display:flex;flex-direction:column;align-items:center}
+.top{text-align:center;margin:0 0 22px}
+.eyebrow{font:600 10px/1.4 system-ui,sans-serif;letter-spacing:.24em;color:#d9ad78}
+h1{font-size:clamp(30px,7vw,54px);font-weight:400;line-height:1.05;margin:12px 0 8px;letter-spacing:-.035em}
+.top p{margin:0;color:#bcb0ae;font:14px/1.5 system-ui,sans-serif}
+.stage{position:relative;width:min(100%,720px);min-height:300px;display:grid;place-items:center;border:1px solid #ffffff18;border-radius:18px;overflow:hidden;background:#100d11;box-shadow:0 24px 80px #0009}
+canvas{display:block;width:100%;height:auto;max-height:68vh;object-fit:contain}
+.empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;color:#d7c8c0}
+.empty[hidden]{display:none}
+.spark{font-size:38px;color:#e4b57e}
+.empty h2{font-weight:400;margin:8px 0;font-size:25px}
+.empty p{font:13px/1.6 system-ui,sans-serif;color:#aa9c9a;max-width:290px}
+.actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:20px 0 10px}
+.button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:1px solid #ffffff2b;border-radius:999px;background:#ffffff0b;color:#f7eee7;font:600 13px system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.button.primary{background:#e9c49b;color:#20150f;border-color:#e9c49b}
+.button:disabled{opacity:.35;cursor:not-allowed}
+.button:active{transform:scale(.98)}
+.note{margin:6px 0 28px;color:#9f9291;text-align:center;font:12px/1.5 system-ui,sans-serif}
+footer{margin-top:auto;padding-top:16px;color:#675c60;font:9px system-ui,sans-serif;letter-spacing:.2em;text-align:center}
+.progress-wrap{position:absolute;left:12%;right:12%;bottom:18px;text-align:center}
+.progress{height:3px;background:#ffffff24;border-radius:9px;overflow:hidden}
+.progress span{display:block;height:100%;width:0;background:#edc18e;transition:width .12s}
+.progress-wrap small{display:block;margin-top:8px;color:#d7c5b5;font:11px system-ui,sans-serif}
+@media(max-width:520px){.app{padding:26px 12px 18px}.top{margin-bottom:18px}.stage{min-height:260px;border-radius:13px}.actions{gap:8px}.button{padding:0 14px;min-height:42px;font-size:12px}}
