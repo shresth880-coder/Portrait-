@@ -15,14 +15,14 @@ let animId = null;
 
 function prepareSource(img) {
   sourceImg = img;
-  const maxDim = 280;
+  const maxDim = 320;
   const aspect = img.width / Math.max(img.height, 1);
   if (aspect >= 1) {
     sampleW = maxDim;
-    sampleH = Math.max(120, Math.round(maxDim / aspect));
+    sampleH = Math.max(140, Math.round(maxDim / aspect));
   } else {
     sampleH = maxDim;
-    sampleW = Math.max(120, Math.round(maxDim * aspect));
+    sampleW = Math.max(140, Math.round(maxDim * aspect));
   }
 
   offscreen.width = sampleW;
@@ -52,15 +52,33 @@ function sampleColor(nx, ny) {
   };
 }
 
-function drawStroke(cx, cy, rx, ry, angle, color, alpha) {
+function drawBrushStroke(cx, cy, rx, ry, angle, color, alpha, bristleMode = false) {
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(angle);
   ctx.globalAlpha = alpha;
-  ctx.fillStyle = `rgb(${color.r}, ${color.g}, ${color.b})`;
+
+  // Slight warm/cool tonal shift so strokes feel hand-painted rather than flat pixels
+  const jitter = (Math.random() - 0.5) * 14;
+  const r = Math.min(255, Math.max(0, Math.round(color.r + jitter)));
+  const g = Math.min(255, Math.max(0, Math.round(color.g + jitter * 0.85)));
+  const b = Math.min(255, Math.max(0, Math.round(color.b + jitter * 0.7)));
+
+  ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
   ctx.beginPath();
   ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
   ctx.fill();
+
+  // Subtle bristle ridge line across larger strokes
+  if (bristleMode && rx > 6) {
+    ctx.strokeStyle = `rgba(${Math.min(255, r + 24)}, ${Math.min(255, g + 22)}, ${Math.min(255, b + 20)}, 0.22)`;
+    ctx.lineWidth = Math.max(0.8, ry * 0.22);
+    ctx.beginPath();
+    ctx.moveTo(-rx * 0.75, -ry * 0.25);
+    ctx.lineTo(rx * 0.75, -ry * 0.25);
+    ctx.stroke();
+  }
+
   ctx.restore();
 }
 
@@ -96,55 +114,57 @@ function startReveal() {
   ctx.fillStyle = '#070608';
   ctx.fillRect(0, 0, viewW, viewH);
 
-  const duration = 7000;
+  const duration = 7500;
   const startTime = performance.now();
-  let blended = false;
 
   function step(now) {
     const progress = Math.min(1, (now - startTime) / duration);
-    const sizeFactor = Math.pow(1 - progress * 0.86, 2.2);
-    const count = Math.round(40 + progress * 240);
+    // Shrinks to fine-to-medium strokes so stroke texture stays visible at the end
+    const sizeFactor = Math.pow(1 - progress * 0.78, 1.9);
+    const count = Math.round(45 + progress * 220);
 
     for (let i = 0; i < count; i++) {
       const nx = Math.random();
       const ny = Math.random();
       const col = sampleColor(nx, ny);
+
       const px = baseX + nx * baseW;
       const py = baseY + ny * baseH;
-      const rx = Math.max(2, (28 * sizeFactor + 2.2) * (0.7 + Math.random() * 0.7));
-      const ry = Math.max(1.2, rx * (0.4 + Math.random() * 0.35));
-      const angle = (Math.random() - 0.5) * 0.9;
-      const alpha = progress < 0.2 ? 0.65 : 0.42 + progress * 0.45;
-      drawStroke(px, py, rx, ry, angle, col, alpha);
-    }
 
-    if (progress > 0.75 && !blended) {
-      blended = true;
-      ctx.save();
-      ctx.globalAlpha = 0.25;
-      ctx.drawImage(sourceImg, baseX, baseY, baseW, baseH);
-      ctx.restore();
+      // Keep minimum stroke radius around 3.2px so it reads as painted strokes, not flat photo
+      const rx = Math.max(3.2, (26 * sizeFactor + 3.4) * (0.65 + Math.random() * 0.75));
+      const ry = Math.max(1.8, rx * (0.36 + Math.random() * 0.34));
+      const angle = Math.sin(nx * 5 + ny * 4) * 0.55 + (Math.random() - 0.5) * 0.65;
+      const alpha = progress < 0.25 ? 0.58 : 0.36 + progress * 0.38;
+
+      drawBrushStroke(px, py, rx, ry, angle, col, alpha, progress > 0.35);
     }
 
     if (progress < 1) {
       animId = requestAnimationFrame(step);
     } else {
-      const zoomStart = performance.now();
-      function zoomStep(tNow) {
-        const zp = Math.min(1, (tNow - zoomStart) / 3500);
-        const scale = 1 + zp * 0.08;
-        ctx.fillStyle = '#070608';
-        ctx.fillRect(0, 0, viewW, viewH);
-        const sw = baseW * scale;
-        const sh = baseH * scale;
-        const sx = viewW / 2 - sw / 2;
-        const sy = viewH / 2 - sh / 2;
-        ctx.drawImage(sourceImg, sx, sy, sw, sh);
-        if (zp < 1) {
-          animId = requestAnimationFrame(zoomStep);
+      // Finish with subtle expressive accent strokes while keeping painting texture intact
+      let finishFrames = 0;
+      function finishTouch(tNow) {
+        finishFrames++;
+        const accentCount = 38;
+        for (let i = 0; i < accentCount; i++) {
+          const nx = Math.random();
+          const ny = Math.random();
+          const col = sampleColor(nx, ny);
+          const px = baseX + nx * baseW;
+          const py = baseY + ny * baseH;
+          const rx = 3.5 + Math.random() * 6.5;
+          const ry = 1.6 + Math.random() * 2.4;
+          const angle = Math.cos(nx * 6 - ny * 5) * 0.7 + (Math.random() - 0.5) * 0.5;
+          drawBrushStroke(px, py, rx, ry, angle, col, 0.42, true);
+        }
+
+        if (finishFrames < 28) {
+          animId = requestAnimationFrame(finishTouch);
         }
       }
-      animId = requestAnimationFrame(zoomStep);
+      animId = requestAnimationFrame(finishTouch);
     }
   }
 
