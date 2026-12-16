@@ -1,9 +1,12 @@
+
 const canvas = document.getElementById("picture");
 const ctx = canvas.getContext("2d");
 
 const photo = new Image();
+
 let strokes = [];
 let painted = 0;
+let animationFrame = null;
 
 const random = (min, max) =>
   Math.random() * (max - min) + min;
@@ -15,9 +18,11 @@ function startPainting() {
   canvas.width = W;
   canvas.height = H;
 
-  // Crop the photo to landscape 16:9.
+  // Crop the photo to a landscape 16:9 frame.
   const targetRatio = W / H;
-  let sx = 0, sy = 0;
+
+  let sx = 0;
+  let sy = 0;
   let sw = photo.naturalWidth;
   let sh = photo.naturalHeight;
 
@@ -38,8 +43,9 @@ function startPainting() {
   });
 
   sctx.drawImage(
-    photo, sx, sy, sw, sh,
-    0, 0, sample.width, sample.height
+    photo,
+    sx, sy, sw, sh,
+    0, 0, 600, 338
   );
 
   const data = sctx.getImageData(
@@ -48,7 +54,7 @@ function startPainting() {
 
   strokes = [];
 
-  // Create thousands of tiny coloured brush strokes.
+  // Generate tiny colourful paint strokes.
   for (let i = 0; i < 52000; i++) {
     const x = Math.floor(Math.random() * 600);
     const y = Math.floor(Math.random() * 338);
@@ -66,6 +72,7 @@ function startPainting() {
 
     const light = (xx, yy) => {
       const q = (yy * 600 + xx) * 4;
+
       return (
         data[q] * 0.299 +
         data[q + 1] * 0.587 +
@@ -92,7 +99,8 @@ function startPainting() {
     ];
 
     strokes.push({
-      x, y,
+      x,
+      y,
       dx: Math.cos(angle) * length,
       dy: Math.sin(angle) * length,
       color,
@@ -100,21 +108,31 @@ function startPainting() {
     });
   }
 
-  // Draw darker strokes first.
+  // Paint dark strokes before brighter details.
   strokes.sort((a, b) =>
-    a.color[0] + a.color[1] + a.color[2] -
-    b.color[0] - b.color[1] - b.color[2]
+    (a.color[0] + a.color[1] + a.color[2]) -
+    (b.color[0] + b.color[1] + b.color[2])
   );
 
   ctx.fillStyle = "#08070a";
   ctx.fillRect(0, 0, W, H);
 
   painted = 0;
-  requestAnimationFrame(drawBatch);
+
+  if (animationFrame) {
+    cancelAnimationFrame(animationFrame);
+  }
+
+  animationFrame = requestAnimationFrame(drawBatch);
 }
 
 function drawBatch() {
-  const end = Math.min(painted + 1000, strokes.length);
+  // Only 45 strokes are drawn in each frame.
+  // This makes the portrait appear slowly.
+  const end = Math.min(
+    painted + 45,
+    strokes.length
+  );
 
   for (; painted < end; painted++) {
     const s = strokes[painted];
@@ -123,26 +141,38 @@ function drawBatch() {
     const y = s.y * canvas.height / 338;
 
     ctx.strokeStyle = `rgb(${s.color.join(",")})`;
-    ctx.lineWidth = s.width * canvas.width / 600;
+
+    ctx.lineWidth =
+      s.width * canvas.width / 600;
+
     ctx.lineCap = "round";
 
     ctx.beginPath();
+
     ctx.moveTo(
       x - s.dx / 2,
       y - s.dy / 2
     );
+
     ctx.lineTo(
       x + s.dx / 2,
       y + s.dy / 2
     );
+
     ctx.stroke();
   }
 
   if (painted < strokes.length) {
-    requestAnimationFrame(drawBatch);
+    animationFrame = requestAnimationFrame(drawBatch);
+  } else {
+    animationFrame = null;
   }
 }
 
-// Load photo from the same GitHub repository.
+// Load the photo from the same folder.
 photo.onload = startPainting;
+photo.onerror = () => {
+  console.error("photo.jpg could not be loaded.");
+};
+
 photo.src = "photo.jpg";
