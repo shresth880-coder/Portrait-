@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painterly Portrait Reveal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="frame-shell">
+    <div class="top-bar">
+      <span class="app-label">portrait_painter.js</span>
+      <div class="controls" id="controls">
+        <button class="ctrl-btn" id="replayBtn" title="Replay">↻ Replay</button>
+        <button class="ctrl-btn" id="pickPhotoBtn" title="Choose Photo">📷 Photo</button>
+        <button class="ctrl-btn" id="hideBtn" title="Hide Controls">👁</button>
+      </div>
+    </div>
+
+    <input type="file" id="photoInput" accept="image/*" hidden />
+
+    <div class="stage" id="stage">
+      <canvas id="paintCanvas"></canvas>
+      <div class="caption-overlay" id="captionOverlay">
+        <p class="caption-text" id="captionText"></p>
+      </div>
+    </div>
+
+    <button class="show-fab hidden" id="showBtn" title="Show Controls">👁</button>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
