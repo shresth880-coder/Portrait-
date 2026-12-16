@@ -18,41 +18,36 @@ function startPainting() {
   canvas.width = W;
   canvas.height = H;
 
-  // Crop the photo to a landscape 16:9 frame.
-  const targetRatio = W / H;
+// Fit the complete photo inside the landscape frame.
+const targetRatio = W / H;
+const photoRatio = photo.naturalWidth / photo.naturalHeight;
 
-  let sx = 0;
-  let sy = 0;
-  let sw = photo.naturalWidth;
-  let sh = photo.naturalHeight;
+let drawW, drawH, dx, dy;
 
-  if (sw / sh > targetRatio) {
-    sw = sh * targetRatio;
-    sx = (photo.naturalWidth - sw) / 2;
-  } else {
-    sh = sw / targetRatio;
-    sy = (photo.naturalHeight - sh) / 2;
-  }
+if (photoRatio > targetRatio) {
+  drawW = 600;
+  drawH = 600 / photoRatio;
+  dx = 0;
+  dy = (338 - drawH) / 2;
+} else {
+  drawH = 338;
+  drawW = 338 * photoRatio;
+  dx = (600 - drawW) / 2;
+  dy = 0;
+}
 
-  const sample = document.createElement("canvas");
-  sample.width = 600;
-  sample.height = 338;
+const sample = document.createElement("canvas");
+sample.width = 600;
+sample.height = 338;
 
-  const sctx = sample.getContext("2d", {
-    willReadFrequently: true
-  });
+const sctx = sample.getContext("2d", {
+  willReadFrequently: true
+});
 
-  sctx.drawImage(
-    photo,
-    sx, sy, sw, sh,
-    0, 0, 600, 338
-  );
+sctx.fillStyle = "#08070a";
+sctx.fillRect(0, 0, 600, 338);
 
-  const data = sctx.getImageData(
-    0, 0, 600, 338
-  ).data;
-
-  strokes = [];
+sctx.drawImage(photo, dx, dy, drawW, drawH);
 
   // Generate tiny colourful paint strokes.
   for (let i = 0; i < 52000; i++) {
