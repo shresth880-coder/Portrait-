@@ -1,174 +1,148 @@
-(() => {
-  "use strict";
+const canvas = document.getElementById("picture");
+const ctx = canvas.getContext("2d");
 
-  const canvas = document.getElementById("art");
-  const ctx = canvas.getContext("2d");
-  const empty = document.getElementById("empty");
-  const photoInput = document.getElementById("photoInput");
-  const repaintButton = document.getElementById("repaint");
-  const saveButton = document.getElementById("save");
-  const progressWrap = document.getElementById("progressWrap");
-  const progress = document.getElementById("progress");
-  const progressText = document.getElementById("progressText");
+const photo = new Image();
+let strokes = [];
+let painted = 0;
 
-  let sourceImage = null;
-  let strokes = [];
-  let painted = 0;
-  let animationId = 0;
-  let lastSize = "";
+const random = (min, max) =>
+  Math.random() * (max - min) + min;
 
-  const rand = (min, max) => min + Math.random() * (max - min);
-  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+function startPainting() {
+  const W = 900;
+  const H = 506;
 
-  function fitCanvas(image) {
-    const maxW = Math.min(900, window.innerWidth - 26);
-    const maxH = Math.max(320, window.innerHeight * 0.68);
-    const ratio = Math.min(maxW / image.naturalWidth, maxH / image.naturalHeight, 1.5);
-    canvas.width = Math.max(1, Math.round(image.naturalWidth * ratio));
-    canvas.height = Math.max(1, Math.round(image.naturalHeight * ratio));
-    canvas.style.aspectRatio = `${canvas.width} / ${canvas.height}`;
+  canvas.width = W;
+  canvas.height = H;
+
+  // Crop the photo to landscape 16:9.
+  const targetRatio = W / H;
+  let sx = 0, sy = 0;
+  let sw = photo.naturalWidth;
+  let sh = photo.naturalHeight;
+
+  if (sw / sh > targetRatio) {
+    sw = sh * targetRatio;
+    sx = (photo.naturalWidth - sw) / 2;
+  } else {
+    sh = sw / targetRatio;
+    sy = (photo.naturalHeight - sh) / 2;
   }
 
-  function sampleImage(image) {
-    const sample = document.createElement("canvas");
-    const maxSide = 520;
-    const ratio = Math.min(maxSide / image.naturalWidth, maxSide / image.naturalHeight, 1);
-    sample.width = Math.max(1, Math.round(image.naturalWidth * ratio));
-    sample.height = Math.max(1, Math.round(image.naturalHeight * ratio));
-    const sctx = sample.getContext("2d", { willReadFrequently: true });
-    sctx.drawImage(image, 0, 0, sample.width, sample.height);
-    return { canvas: sample, ctx: sctx, width: sample.width, height: sample.height,
-             pixels: sctx.getImageData(0, 0, sample.width, sample.height).data };
-  }
+  const sample = document.createElement("canvas");
+  sample.width = 600;
+  sample.height = 338;
 
-  function makeStrokes(image) {
-    const data = sampleImage(image);
-    const { width, height, pixels } = data;
-    const count = clamp(Math.round(width * height * 0.22), 18000, 65000);
-    const result = [];
+  const sctx = sample.getContext("2d", {
+    willReadFrequently: true
+  });
 
-    // Create strokes in darker areas too, so facial features remain readable.
-    for (let i = 0; i < count; i++) {
-      const x = Math.floor(Math.random() * width);
-      const y = Math.floor(Math.random() * height);
-      const index = (y * width + x) * 4;
-      const r = pixels[index], g = pixels[index + 1], b = pixels[index + 2];
-      const left = Math.max(0, x - 2), right = Math.min(width - 1, x + 2);
-      const up = Math.max(0, y - 2), down = Math.min(height - 1, y + 2);
-      const l1 = (pixels[(y * width + left) * 4] + pixels[(y * width + left) * 4 + 1] + pixels[(y * width + left) * 4 + 2]) / 3;
-      const l2 = (pixels[(y * width + right) * 4] + pixels[(y * width + right) * 4 + 1] + pixels[(y * width + right) * 4 + 2]) / 3;
-      const l3 = (pixels[(up * width + x) * 4] + pixels[(up * width + x) * 4 + 1] + pixels[(up * width + x) * 4 + 2]) / 3;
-      const l4 = (pixels[(down * width + x) * 4] + pixels[(down * width + x) * 4 + 1] + pixels[(down * width + x) * 4 + 2]) / 3;
-      const angle = Math.atan2(l4 - l3, l2 - l1) + Math.PI / 2 + rand(-0.7, 0.7);
-      const length = rand(2.2, 7.5);
-      const lift = rand(0.88, 1.16);
-      const warmth = rand(0, 17);
-      const color = [
-        clamp(Math.round(r * lift + warmth), 0, 255),
-        clamp(Math.round(g * lift + warmth * 0.45), 0, 255),
-        clamp(Math.round(b * lift + warmth * 0.25), 0, 255)
-      ];
-      result.push({
-        x: x / width, y: y / height,
-        dx: Math.cos(angle) * length / width,
-        dy: Math.sin(angle) * length / height,
-        color, width: rand(1.1, 3.2) * (width / 520)
-      });
-    }
-    // Sort from broad dark marks to brighter marks for a layered painted look.
-    result.sort((a, b) => {
-      const la = a.color[0] + a.color[1] + a.color[2];
-      const lb = b.color[0] + b.color[1] + b.color[2];
-      return la - lb;
+  sctx.drawImage(
+    photo, sx, sy, sw, sh,
+    0, 0, sample.width, sample.height
+  );
+
+  const data = sctx.getImageData(
+    0, 0, 600, 338
+  ).data;
+
+  strokes = [];
+
+  // Create thousands of tiny coloured brush strokes.
+  for (let i = 0; i < 52000; i++) {
+    const x = Math.floor(Math.random() * 600);
+    const y = Math.floor(Math.random() * 338);
+
+    const p = (y * 600 + x) * 4;
+
+    const r = data[p];
+    const g = data[p + 1];
+    const b = data[p + 2];
+
+    const left = Math.max(0, x - 2);
+    const right = Math.min(599, x + 2);
+    const top = Math.max(0, y - 2);
+    const bottom = Math.min(337, y + 2);
+
+    const light = (xx, yy) => {
+      const q = (yy * 600 + xx) * 4;
+      return (
+        data[q] * 0.299 +
+        data[q + 1] * 0.587 +
+        data[q + 2] * 0.114
+      );
+    };
+
+    const gx = light(right, y) - light(left, y);
+    const gy = light(x, bottom) - light(x, top);
+
+    const angle =
+      Math.atan2(gy, gx) +
+      Math.PI / 2 +
+      random(-0.65, 0.65);
+
+    const length = random(2, 7);
+    const brightness = random(0.86, 1.17);
+    const warmth = random(0, 13);
+
+    const color = [
+      Math.min(255, Math.round(r * brightness + warmth)),
+      Math.min(255, Math.round(g * brightness + warmth * 0.45)),
+      Math.min(255, Math.round(b * brightness + warmth * 0.2))
+    ];
+
+    strokes.push({
+      x, y,
+      dx: Math.cos(angle) * length,
+      dy: Math.sin(angle) * length,
+      color,
+      width: random(1.1, 3.1)
     });
-    return result;
   }
 
-  function drawStroke(stroke) {
-    const x = stroke.x * canvas.width;
-    const y = stroke.y * canvas.height;
-    const dx = stroke.dx * canvas.width;
-    const dy = stroke.dy * canvas.height;
-    ctx.strokeStyle = `rgb(${stroke.color[0]},${stroke.color[1]},${stroke.color[2]})`;
-    ctx.lineWidth = Math.max(1, stroke.width * canvas.width / 520);
+  // Draw darker strokes first.
+  strokes.sort((a, b) =>
+    a.color[0] + a.color[1] + a.color[2] -
+    b.color[0] - b.color[1] - b.color[2]
+  );
+
+  ctx.fillStyle = "#08070a";
+  ctx.fillRect(0, 0, W, H);
+
+  painted = 0;
+  requestAnimationFrame(drawBatch);
+}
+
+function drawBatch() {
+  const end = Math.min(painted + 1000, strokes.length);
+
+  for (; painted < end; painted++) {
+    const s = strokes[painted];
+
+    const x = s.x * canvas.width / 600;
+    const y = s.y * canvas.height / 338;
+
+    ctx.strokeStyle = `rgb(${s.color.join(",")})`;
+    ctx.lineWidth = s.width * canvas.width / 600;
     ctx.lineCap = "round";
+
     ctx.beginPath();
-    ctx.moveTo(x - dx * 0.5, y - dy * 0.5);
-    ctx.lineTo(x + dx * 0.5, y + dy * 0.5);
+    ctx.moveTo(
+      x - s.dx / 2,
+      y - s.dy / 2
+    );
+    ctx.lineTo(
+      x + s.dx / 2,
+      y + s.dy / 2
+    );
     ctx.stroke();
   }
 
-  function renderBatch() {
-    const batch = 900;
-    const end = Math.min(strokes.length, painted + batch);
-    for (; painted < end; painted++) drawStroke(strokes[painted]);
-    const pct = Math.round(painted / strokes.length * 100);
-    progress.style.width = pct + "%";
-    progressText.textContent = `Painting the portrait… ${pct}%`;
-    if (painted < strokes.length) {
-      animationId = requestAnimationFrame(renderBatch);
-    } else {
-      progressWrap.hidden = true;
-      saveButton.disabled = false;
-    }
+  if (painted < strokes.length) {
+    requestAnimationFrame(drawBatch);
   }
+}
 
-  function startPainting(image) {
-    cancelAnimationFrame(animationId);
-    sourceImage = image;
-    fitCanvas(image);
-    ctx.fillStyle = "#100d11";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    empty.hidden = true;
-    saveButton.disabled = true;
-    progressWrap.hidden = false;
-    progress.style.width = "0%";
-    progressText.textContent = "Preparing the canvas…";
-    strokes = makeStrokes(image);
-    painted = 0;
-    animationId = requestAnimationFrame(renderBatch);
-  }
-
-  function loadFromFile(file) {
-    if (!file || !file.type.startsWith("image/")) return;
-    const url = URL.createObjectURL(file);
-    const image = new Image();
-    image.onload = () => {
-      startPainting(image);
-      URL.revokeObjectURL(url);
-    };
-    image.onerror = () => {
-      URL.revokeObjectURL(url);
-      alert("This photo could not be opened. Please choose another image.");
-    };
-    image.src = url;
-  }
-
-  photoInput.addEventListener("change", event => loadFromFile(event.target.files[0]));
-  repaintButton.addEventListener("click", () => {
-    if (sourceImage) startPainting(sourceImage);
-    else photoInput.click();
-  });
-  saveButton.addEventListener("click", () => {
-    const link = document.createElement("a");
-    link.download = "artistic-portrait.png";
-    link.href = canvas.toDataURL("image/png");
-    link.click();
-  });
-
-  // Load photo.jpg automatically when it is in the same folder as index.html.
-  const defaultPhoto = new Image();
-  defaultPhoto.onload = () => startPainting(defaultPhoto);
-  defaultPhoto.onerror = () => { empty.hidden = false; };
-  defaultPhoto.src = "photo.jpg";
-
-  // Keep the canvas responsive when the phone rotates or the browser resizes.
-  window.addEventListener("resize", () => {
-    if (!sourceImage) return;
-    const size = `${window.innerWidth}x${window.innerHeight}`;
-    if (size !== lastSize) {
-      lastSize = size;
-      startPainting(sourceImage);
-    }
-  });
-})();
+// Load photo from the same GitHub repository.
+photo.onload = startPainting;
+photo.src = "photo.jpg";
